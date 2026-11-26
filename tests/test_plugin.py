@@ -1,8 +1,8 @@
 import importlib.util
 import json
-import os
 from pathlib import Path
 import sys
+from types import ModuleType
 
 import pytest
 
@@ -40,16 +40,17 @@ class FakeCtx:
 
 @pytest.fixture
 def plugin(tmp_path, monkeypatch):
-    monkeypatch.setenv("HEADWAY_DATA_DIR", str(tmp_path / "plugin-data"))
     spec = importlib.util.spec_from_file_location(
-        "headway_plugin_test", ROOT / "__init__.py", submodule_search_locations=[str(ROOT)])
+        f"headway_plugin_test_{tmp_path.name}", ROOT / "__init__.py", submodule_search_locations=[str(ROOT)])
     mod = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = mod
+    monkeypatch.setitem(sys.modules, spec.name, mod)
     spec.loader.exec_module(mod)
     workspace = tmp_path / "workspace"
     workspace.mkdir()
     ctx = FakeCtx(workspace, tmp_path / "plugin-data")
-    mod.register(ctx)
+    with monkeypatch.context() as patch:
+        patch.setattr(mod.plugin_main, "_data_dir", lambda: Path(ctx.data_dir))
+        mod.register(ctx)
     return mod, ctx, workspace
 
 
@@ -144,12 +145,27 @@ def test_cli_registration_and_status_handler(plugin, capsys):
     assert args.session == "s1"
 
 
-def test_dashboard_health_and_status(plugin):
+def test_uses_hermes_plugin_data_dir(plugin, tmp_path, monkeypatch):
     mod, ctx, _ = plugin
-    dashboard = mod.dashboard_api
-    assert dashboard.health()["plugin"] == "headway"
+    plugins = ModuleType("plugins")
+    plugins.__path__ = []
+    storage = ModuleType("plugins.plugin_storage")
+    data_dir = tmp_path / "hermes-plugin-data" / "headway"
+    calls = []
+
+    def plugin_data_dir(name):
+        calls.append(name)
+        return data_dir
+
+    storage.plugin_data_dir = plugin_data_dir
+    monkeypatch.setitem(sys.modules, "plugins", plugins)
+    monkeypatch.setitem(sys.modules, "plugins.plugin_storage", storage)
+    mod.register(ctx)
     seed_repeated_result(ctx)
-    assert dashboard.status("s1")["streak"] == 3
+    assert calls == ["headway"]
+    files = list(data_dir.glob("*.json"))
+    assert len(files) == 1
+    assert json.loads(files[0].read_text())["streak"] == 3
 
 
 def test_absolute_write_fingerprints_entire_session_workspace(plugin):

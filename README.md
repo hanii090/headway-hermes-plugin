@@ -63,7 +63,7 @@ Configuration uses `plugins.headway.*` / the plugin's ordinary `ctx.get_config` 
 | `max_files` | 10,000 | Maximum paths per fingerprint |
 | `goal_limit` | 240 | First-user-goal characters in recovery packet |
 
-## Commands and API
+## Commands
 
 ```text
 /headway                    JSON status for this session
@@ -77,7 +77,7 @@ hermes headway status SID   JSON for a named session
 
 `pre_llm_call` captures the first user message as the goal hint and treats each later user turn as an explicit hypothesis/goal boundary. It does not rewrite or inject into the user's message.
 
-There is **no Desktop pane**. A small optional FastAPI router exposes read-only `GET /health` and `GET /status?session=...` through Hermes's dashboard plugin-API discovery when available. It imports without FastAPI for standalone tests.
+Headway has no dashboard API or Desktop pane. Use `/headway status` in the running session.
 
 ## Decision algorithm
 
@@ -117,11 +117,11 @@ Unit tests require only Python 3.10+ and pytest; no Hermes installation or LLM i
 
 ## Disclosure and limits
 
-- **Registers:** one `tool_execution` middleware, one `pre_llm_call` hook, `/headway`, `hermes headway status`, and optional read-only dashboard API. No model-facing tools and no core patches.
+- **Registers:** one `tool_execution` middleware, one `pre_llm_call` hook, `/headway`, `hermes headway status`. No model-facing tools and no core patches.
 - **Reads:** workspace paths and bounded file contents for hashing; tool results for normalized evidence. Session goal (truncated) is retained in plugin state.
-- **Writes:** atomic per-session/per-workspace JSON under Hermes `plugin_data_dir("headway")`; tests/demo may set `HEADWAY_DATA_DIR`. No plugin state is written into the measured workspace. No credentials, network, self-updater, or subprocess/git use in production code.
+- **Writes:** atomic per-session/per-workspace JSON under Hermes `plugin_data_dir("headway")`. The demo and tests redirect writes to temporary directories. No plugin state is written into the measured workspace. No credentials, network, self-updater, or subprocess/git use in production code.
 - **Sampling:** large files use bounded head/tail samples, so a mid-file change outside those samples can be missed. Total/file-count caps also make fingerprints partial. This is deliberate bounded work, not a cryptographic whole-workspace guarantee.
 - **Scope:** local filesystem only. Explicit `TERMINAL_ENV` values other than `local`/`host` are skipped because local hashes cannot prove remote state. Commands that write outside the selected workspace, send messages, mutate remote services, or only return new output cannot be observed as external state changes.
 - **Result format:** string results receive recovery text. Structured non-string results are preserved; a notice is logged rather than corrupting the result type.
 - **Concurrency:** atomic file replacement protects readers from partial JSON; this version does not provide multi-process session locking. Enforce mode is a circuit breaker, not an authorization sandbox.
-- **CLI/dashboard:** persisted session state is available; an external CLI without a live plugin context may show a zero/unbound status rather than the gateway's in-memory workspace. Desktop is intentionally omitted.
+- **CLI:** persisted session state is available; an external CLI without a live plugin context may show a zero/unbound status rather than the gateway's in-memory workspace. Desktop is intentionally omitted.

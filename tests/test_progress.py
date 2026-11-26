@@ -1,6 +1,12 @@
 import json
 
-from headway.progress import Headway, Settings
+from headway.progress import Headway, Settings, tool_signature
+
+
+def test_tool_signature_caps_the_entire_signature():
+    assert tool_signature("terminal", {"command": "git   status"}) == "terminal(command=git status)"
+    args = {f"arg_{i}": "x" * 200 for i in range(8)}
+    assert len(tool_signature("terminal", args)) == 400
 
 
 def make_headway(tmp_path, mode="advisory", warmup=0, **overrides):

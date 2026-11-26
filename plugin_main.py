@@ -29,15 +29,12 @@ def _settings(ctx) -> Settings:
 
 
 def _data_dir() -> Path:
-    override = os.environ.get("HEADWAY_DATA_DIR")
-    if override:
-        return Path(override).expanduser().resolve()
     try:
         from plugins.plugin_storage import plugin_data_dir
         return Path(plugin_data_dir("headway"))
     except ImportError:
         # Standalone unit/demo fallback only; Hermes uses plugin_data_dir above.
-        return Path.home() / ".hermes" / "plugins" / "data" / "headway"
+        return Path.home() / ".hermes" / "plugin-data" / "headway"
 
 
 def _cwd(ctx, session_id: str = "") -> Path:
@@ -154,13 +151,3 @@ def _cli_setup(parser):
     sub = parser.add_subparsers(dest="headway_cmd")
     status = sub.add_parser("status", help="Show session state (default: default)")
     status.add_argument("session", nargs="?", default="default")
-
-
-def status_for_session(session_id: str = "default") -> dict:
-    """Shared read-only status lookup for CLI and dashboard."""
-    sid = session_id or "default"
-    root = _SESSION_WORKSPACES.get(sid)
-    if root is None:
-        # No observed workspace: a clean, persisted default-scope state if any.
-        root = Path("/__headway_unbound__")
-    return _engine(None, sid, root).status()

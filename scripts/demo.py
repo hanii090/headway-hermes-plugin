@@ -10,11 +10,11 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
-import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -64,12 +64,12 @@ def main() -> int:
         workspace = Path(temp.name) / "workspace"
         data = Path(temp.name) / "headway-data"
         workspace.mkdir()
-    os.environ["HEADWAY_DATA_DIR"] = str(data)
     (workspace / "app.py").write_text("def parse(value):\n    return value\n")
 
     plugin = load_plugin()
     ctx = DemoContext(workspace)
-    plugin.register(ctx)
+    with patch.object(plugin.plugin_main, "_data_dir", return_value=data):
+        plugin.register(ctx)
     ctx.user_hook(session_id="demo", user_message="Fix parser handling without changing its API")
 
     print("HEADWAY 0.1.0 — Different commands are not necessarily progress.")

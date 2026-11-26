@@ -145,8 +145,9 @@ def tool_signature(tool_name: str, args: dict[str, Any]) -> str:
             value = f"<{len(str(args[key]))} content chars>"
         else:
             value = str(args[key])
-        parts.append(f"{key}={re.sub(r'\s+', ' ', value)[:120]}")
-    return f"{tool_name}(" + ", ".join(parts) + ")"[:400]
+        normalized = re.sub(r"\s+", " ", value)
+        parts.append(f"{key}={normalized[:120]}")
+    return (f"{tool_name}(" + ", ".join(parts) + ")")[:400]
 
 
 def read_identity(tool_name: str, args: dict[str, Any]) -> tuple[str, int | None, int | None] | None:
