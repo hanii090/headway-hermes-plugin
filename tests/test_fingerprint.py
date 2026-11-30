@@ -51,6 +51,26 @@ def test_timestamp_only_output_is_not_new_evidence(tmp_path):
     assert a.timestamp_only  # waiting/watching has no observable new substance
 
 
+def test_normalize_supported_terminal_sequences_preserves_visible_text():
+    raw = (
+        "\x1b]0;Build progress\x07"
+        "\x1b[1;32mReady\x1b[0m\r\n"
+        "\x1b]8;;https://example.org/build\x1b\\"
+        "artifact 42"
+        "\x1b]8;;\x1b\\"
+    )
+    expected = "Ready artifact 42"
+    assert normalize_evidence(raw) == expected
+    assert normalize_evidence(raw.encode()) == expected
+    assert evidence_fingerprint(raw).digest == evidence_fingerprint(expected).digest
+
+
+def test_normalize_long_valid_terminal_log():
+    line = "\x1b[32mBuild completed\x1b[0m\n"
+    raw = "\x1b]0;Build log\x1b\\" + line * 5_000 + "artifact 42"
+    assert normalize_evidence(raw) == "Build completed " * 5_000 + "artifact 42"
+
+
 def test_materially_different_output_is_new_evidence(tmp_path):
     a = evidence_fingerprint("3 tests failed", tmp_path)
     b = evidence_fingerprint("4 tests failed", tmp_path)

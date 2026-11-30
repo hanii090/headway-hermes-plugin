@@ -13,7 +13,9 @@ from pathlib import Path
 from typing import Iterable
 
 IGNORE_DIRS = frozenset({".git", "node_modules", ".venv", "__pycache__", ".hermes"})
-ANSI_RE = re.compile(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07]*(?:\x07|\x1b\\))")
+# An OSC payload must stop at BEL or ESC, so scanning one OSC cannot consume
+# the start of a later escape sequence. CSI's byte ranges are disjoint.
+ANSI_RE = re.compile(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\))")
 ISO_DATE_RE = re.compile(r"\b\d{4}-\d{2}-\d{2}(?:[T ][0-9:.]+(?:Z|[+-]\d{2}:?\d{2})?)?")
 CLOCK_RE = re.compile(r"\b\d{1,2}:\d{2}:\d{2}(?:\.\d+)?\s*(?:UTC|GMT|Z)?", re.IGNORECASE)
 PID_RE = re.compile(r"\b(?:pid|process(?: id)?)\s*[:=#]?\s*\d+\b", re.IGNORECASE)
