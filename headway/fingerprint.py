@@ -18,7 +18,8 @@ IGNORE_DIRS = frozenset({".git", "node_modules", ".venv", "__pycache__", ".herme
 ANSI_RE = re.compile(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\))")
 ISO_DATE_RE = re.compile(r"\b\d{4}-\d{2}-\d{2}(?:[T ][0-9:.]+(?:Z|[+-]\d{2}:?\d{2})?)?")
 CLOCK_RE = re.compile(r"\b\d{1,2}:\d{2}:\d{2}(?:\.\d+)?\s*(?:UTC|GMT|Z)?", re.IGNORECASE)
-PID_RE = re.compile(r"\b(?:pid|process(?: id)?)\s*[:=#]?\s*\d+\b", re.IGNORECASE)
+# Only scan whitespace after a separator when one is present.
+PID_RE = re.compile(r"\b(?:pid|process(?: id)?)\s*(?:[:=#]\s*)?\d+\b", re.IGNORECASE)
 DURATION_RE = re.compile(r"\b\d+(?:\.\d+)?\s*(?:ms|s|sec(?:ond)?s?|min(?:ute)?s?)\b", re.IGNORECASE)
 UUID_RE = re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b", re.IGNORECASE)
 

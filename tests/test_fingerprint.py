@@ -75,3 +75,22 @@ def test_materially_different_output_is_new_evidence(tmp_path):
     a = evidence_fingerprint("3 tests failed", tmp_path)
     b = evidence_fingerprint("4 tests failed", tmp_path)
     assert a.digest != b.digest
+
+def test_normalize_pid_formats_preserves_context():
+    cases = (
+        ("PID: 123 ready", "<pid> ready"),
+        ("process id = 42 exited", "<pid> exited"),
+        ("pid#7", "<pid>"),
+        ("process 4321", "<pid>"),
+        ("pid\t=\t٧", "<pid>"),
+        ("pid unknown; job 17", "pid unknown; job 17"),
+        ("pid: 7worker", "pid: 7worker"),
+    )
+    for raw, expected in cases:
+        assert normalize_evidence(raw) == expected
+
+
+def test_normalize_large_valid_pid_log():
+    line = "worker PID: 123 ready; process id = 42 exited; pid#7 done\n"
+    expected = "worker <pid> ready; <pid> exited; <pid> done"
+    assert normalize_evidence(line * 2_000) == " ".join([expected] * 2_000)
